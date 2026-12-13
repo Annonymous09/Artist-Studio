@@ -7,8 +7,8 @@
   <meta name="app-version" content="2026-12-13-6" />
   <title>Artist Studio</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101419'/%3E%3Ccircle cx='32' cy='32' r='18' fill='%2351d5e8'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=20261213-6" />
-  <link rel="stylesheet" href="premium.css?v=20261213-6" />
+  <link rel="stylesheet" href="styles.css?v=20261213-7" />
+  <link rel="stylesheet" href="premium.css?v=20261213-7" />
 </head>
 <body>
 <main class="app" id="app">
@@ -22,17 +22,25 @@
   </header>
   <section class="workspace" id="workspace" aria-label="Drawing surface">
     <canvas id="viewCanvas" aria-label="Drawing canvas"></canvas>
-    <div id="referenceWindow" class="reference-window" hidden>
-      <div id="referenceDragHandle" class="reference-titlebar"><strong>Reference · drag to move</strong></div>
+    <div id="referenceSystem" class="reference-system" hidden>
+      <div id="referenceWindow" class="reference-window">
+        <div id="referenceDragHandle" class="reference-titlebar"><strong>Reference · drag to move</strong><button id="referenceCollapse" aria-label="Collapse reference system" title="Collapse">−</button></div>
       <div id="referenceViewport" class="reference-viewport"><img id="referenceImage" alt="Reference image" draggable="false" /></div>
       <div class="reference-footer"><span id="referenceZoomLabel">100%</span><span>Pinch to zoom · drag image to pan</span></div>
       <button id="referenceResize" class="reference-resize reference-resize-corner" aria-label="Resize reference window width and height">⤢</button>
+      </div>
+      <section class="reference-panel" id="referencePanel">
+        <div class="reference-actions"><button id="referenceFit">Fit</button><button id="referenceReset">Reset</button><button id="removeReference" class="danger">Remove</button></div>
+        <small>Drag the title or panel to move. Drag inside the image to pan; pinch to zoom at your focus point.</small>
+      </section>
+      <button id="referenceExpand" class="reference-expand" aria-label="Expand reference system" title="Expand">▧</button>
     </div>
     <div id="pipetteLoupe" class="pipette-loupe" aria-hidden="true" hidden>
       <canvas id="pipetteLoupeCanvas" width="144" height="144"></canvas>
       <span class="pipette-crosshair pipette-crosshair-x"></span>
       <span class="pipette-crosshair pipette-crosshair-y"></span>
       <span id="pipetteColorPreview" class="pipette-color-preview"></span>
+      <span id="pipetteColorHex" class="pipette-color-hex">#FFFFFF</span>
     </div>
     <div class="canvas-badge" id="canvasBadge">Untitled canvas</div>
   </section>
@@ -109,11 +117,6 @@
   </section>
   <section class="popup compact-popup" id="fillPanel" hidden><div class="popup-heading"><strong>Paint bucket</strong><button class="close-button" data-close>×</button></div><label class="field-label">Tolerance <output id="toleranceOutput">24</output></label><input id="toleranceSlider" type="range" min="0" max="100" value="24"/><label class="toggle-line"><input id="closeGapsToggle" type="checkbox"/> Close small gaps</label><p class="panel-note">Tap inside a region to fill it.</p></section>
   <section class="popup layers-panel" id="layersPanel" hidden><div class="popup-heading"><strong>Layers</strong><button class="add-layer" id="addLayer">＋ Add</button><button class="close-button" data-close>×</button></div><div id="layerList" class="layer-list"></div></section>
-  <section class="popup compact-popup reference-panel" id="referencePanel" hidden>
-    <div class="popup-heading"><strong>Reference</strong></div>
-    <div class="reference-actions"><button id="referenceFit">Fit</button><button id="referenceReset">Reset</button><button id="removeReference" class="danger">Remove</button></div>
-    <small>Drag the title to move or the corner handle to resize. Drag inside the image to pan; pinch to zoom at your focus point.</small>
-  </section>
   <section class="popup compact-popup grid-panel" id="gridPanel" hidden>
     <div class="popup-heading"><strong>Canvas</strong><button class="close-button" data-close>×</button></div>
     <button id="panCanvasToggle" class="canvas-pan-toggle" aria-pressed="false">Pan canvas</button>
@@ -143,6 +146,6 @@
   <section class="popup compact-popup history-panel" id="historyPanel" hidden><div class="popup-heading"><strong>Strokes / history</strong><button class="close-button" data-close>×</button></div><div id="historyList" class="history-list"></div></section>
   <input id="imageUpload" type="file" accept="image/*" hidden/><button id="referenceButton" hidden></button><button id="clearButton" hidden></button><button id="gridButton" hidden></button><div class="toast" id="toast" role="status"></div>
 </main>
-<script src="app.js?v=20261213-6"></script>
+<script src="app.js?v=20261213-7"></script>
 </body>
 </html>
