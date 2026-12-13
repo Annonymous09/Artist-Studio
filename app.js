@@ -5,7 +5,7 @@
   const view = canvas.getContext('2d', { alpha: true, desynchronized: true });
   const brushes = ['Pencil','Pen','Soft Brush','Hard Brush','Airbrush','Watercolor','Marker','Oil Brush','Charcoal','Smudge Brush','Dry Brush','Ink Brush','Feather Brush','Pastel Brush','Glyph Brush','Particle Brush'];
   const erasers = ['Soft Eraser','Hard Eraser','Vector Eraser','Pixel Eraser','Magic Eraser','Brush Eraser','Block Eraser','Noise Eraser','Shade Eraser','Round Eraser'];
-  const state = { w:0,h:0,dpr:1,docW:1200,docH:1200,fit:1,offsetX:0,offsetY:0,zoom:1,panX:0,panY:0,tool:'brush',brush:'Pencil',eraser:'Hard Eraser',size:12,opacity:1,colorOpacity:1,smoothing:.35,color:'#28c9e8',previous:'#28c9e8',layers:[],active:0,undo:[],redo:[],stroke:null,pointers:new Map(),gesture:null,navigationGesture:false,panCanvas:false,canvasBackground:'#ffffff',referenceGesture:null,pipette:null,grid:true,gridSpacing:32,tolerance:24,closeGaps:false,reference:null,refX:24,refY:24,refW:240,refH:200,refScale:1,refInitialScale:1,refOffsetX:0,refOffsetY:0,referenceMode:'draw',referenceMove:false,recent:[],hue:190,sat:.83,val:.91,toastTimer:0,historyLabel:'Ready',historyStructures:[] };
+  const state = { w:0,h:0,dpr:1,docW:1200,docH:1200,fit:1,offsetX:0,offsetY:0,zoom:1,panX:0,panY:0,tool:'brush',brush:'Pencil',eraser:'Hard Eraser',size:12,opacity:1,colorOpacity:1,smoothing:.35,color:'#28c9e8',previous:'#28c9e8',layers:[],active:0,undo:[],redo:[],stroke:null,pointers:new Map(),gesture:null,navigationGesture:false,panCanvas:false,canvasBackground:'#ffffff',referenceGesture:null,pipette:null,grid:true,gridSpacing:32,tolerance:24,closeGaps:false,reference:null,refX:24,refY:24,refW:240,refH:200,refScale:1,refInitialScale:1,refOffsetX:0,refOffsetY:0,recent:[],hue:190,sat:.83,val:.91,toastTimer:0,historyLabel:'Ready',historyStructures:[] };
   let nextLayerId=0;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const minCanvasZoom=.6,maxCanvasZoom=50;
@@ -112,9 +112,6 @@
   function sample(p){const point=referencePoint(p.sx,p.sy);if(point){try{const img=$('referenceImage'),source=document.createElement('canvas');source.width=source.height=1;const ctx=source.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,Math.floor(point.x),Math.floor(point.y),1,1,0,0,1,1);const px=ctx.getImageData(0,0,1,1).data,under=canvasPixel(p.sx,p.sy)||[255,255,255],a=px[3]/255;setColor(hex(...[0,1,2].map(i=>Math.round(px[i]*a+under[i]*(1-a)))));}catch(error){console.error('Unable to sample reference image pixels',error);notify('Cannot read reference image pixels');return;}}else{const rgb=canvasPixel(p.sx,p.sy);if(!rgb)return;setColor(hex(...rgb));}selectTool('brush');closePanels();}
 
   function mid(a,b){return{x:(a.x+b.x)/2,y:(a.y+b.y)/2};}function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
-  function down(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(state.tool==='eyedropper'){sample(pos(e));return;}canvas.setPointerCapture(e.pointerId);const isReference=!!referencePoint(e.clientX,e.clientY);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,reference:isReference});if(state.pointers.size>=2){if(state.stroke)endStroke();const a=[...state.pointers.values()],m=mid(a[0],a[1]),r=workspace.getBoundingClientRect();if(state.referenceMove&&a.every(p=>p.reference)){const d=dist(a[0],a[1]);state.referenceGesture={type:'pinch',distance:d,scale:state.refScale,anchorX:(m.x-r.left-state.refX)/state.refScale,anchorY:(m.y-r.top-state.refY)/state.refScale};state.gesture=null;}else{const cr=canvas.getBoundingClientRect();state.referenceGesture=null;state.gesture={distance:dist(a[0],a[1]),zoom:state.zoom,worldX:(m.x-cr.left-state.panX)/state.zoom,worldY:(m.y-cr.top-state.panY)/state.zoom};}return;}if(state.referenceMove&&isReference){state.referenceGesture={type:'drag',x:e.clientX,y:e.clientY,refX:state.refX,refY:state.refY};return;}startStroke(pos(e));}
-  function move(e){if(!state.pointers.has(e.pointerId))return;const current=state.pointers.get(e.pointerId);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,reference:current.reference});if(state.referenceGesture){if(state.referenceGesture.type==='drag'){state.refX=state.referenceGesture.refX+e.clientX-state.referenceGesture.x;state.refY=state.referenceGesture.refY+e.clientY-state.referenceGesture.y;}else if(state.pointers.size>=2){const a=[...state.pointers.values()],m=mid(a[0],a[1]),r=workspace.getBoundingClientRect();state.refScale=clamp(state.referenceGesture.scale*dist(a[0],a[1])/Math.max(1,state.referenceGesture.distance),.02,16);state.refX=m.x-r.left-state.referenceGesture.anchorX*state.refScale;state.refY=m.y-r.top-state.referenceGesture.anchorY*state.refScale;}positionReference();return;}if(state.pointers.size>=2){if(state.stroke)state.stroke=null;const a=[...state.pointers.values()],m=mid(a[0],a[1]),r=canvas.getBoundingClientRect();if(!state.gesture){state.gesture={distance:dist(a[0],a[1]),zoom:state.zoom,worldX:(m.x-r.left-state.panX)/state.zoom,worldY:(m.y-r.top-state.panY)/state.zoom};return;}state.zoom=clamp(state.gesture.zoom*dist(a[0],a[1])/Math.max(1,state.gesture.distance),.1,50);state.panX=m.x-r.left-state.gesture.worldX*state.zoom;state.panY=m.y-r.top-state.gesture.worldY*state.zoom;render();return;}if(!state.gesture&&state.stroke)moveStroke(pos(e));}
-  function up(e){if(finishPipette(e,e.type!=='pointercancel'))return;state.pointers.delete(e.pointerId);if(state.pointers.size<2)state.gesture=null;if(state.pointers.size<2)state.referenceGesture=null;if(!state.pointers.size)endStroke();}
   canvas.addEventListener('pointerdown',down,{passive:false});canvas.addEventListener('pointermove',move,{passive:false});canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('lostpointercapture',e=>{if(state.pointers.has(e.pointerId))up(e);});
   workspace.addEventListener('wheel',e=>{if(e.target.closest('#referenceWindow'))return;e.preventDefault();zoomCanvasAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));},{passive:false});
 
@@ -124,17 +121,6 @@
   $('addLayer').onclick=()=>{const l=createLayer(`Layer ${state.layers.length+1}`);state.layers.splice(state.active+1,0,l);state.active++;render();drawLayers();};
   $('clearButton').onclick=()=>{if(!confirm('Clear all visible artwork?'))return;for(const l of state.layers){if(!l.visible)continue;const before=snapshot(l);l.ctx.setTransform(1,0,0,1,0,0);l.ctx.clearRect(0,0,l.canvas.width,l.canvas.height);l.ctx.setTransform(state.dpr,0,0,state.dpr,0,0);record(l,before);}render();drawLayers();};
   $('gridToggle').onchange=()=>{state.grid=$('gridToggle').checked;render();};$('transparentToggle').onchange=()=>workspace.classList.toggle('transparent',$('transparentToggle').checked);$('gridSpacing').oninput=()=>{state.gridSpacing=Number($('gridSpacing').value);$('gridSpacingOutput').value=state.gridSpacing+' px';render();};
-
-  $('imageUpload').onchange=e=>{const file=e.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file),img=$('referenceImage'),old=state.reference;img.onload=()=>{if(old)URL.revokeObjectURL(old);state.reference=url;img.hidden=false;state.refW=img.naturalWidth;state.refH=img.naturalHeight;const bounds=workspace.getBoundingClientRect();state.refInitialScale=Math.min(1,bounds.width*.55/state.refW,bounds.height*.55/state.refH);state.refScale=state.refInitialScale;state.refX=24;state.refY=24;img.style.width=state.refW+'px';img.style.height=state.refH+'px';$('referenceResize').hidden=false;$('toggleReference').textContent='Hide image';positionReference();togglePanel('referencePanel');};img.onerror=()=>{URL.revokeObjectURL(url);if(old&&state.reference===old){img.src=old;}else{img.removeAttribute('src');img.hidden=true;$('referenceResize').hidden=true;}notify('Could not load this image');};img.src=url;e.target.value='';};
-  function positionReference(){const img=$('referenceImage');if(!state.reference||img.hidden)return;img.style.transform=`translate(${state.refX}px,${state.refY}px) scale(${state.refScale})`;$('referenceResize').style.left=(state.refX+state.refW*state.refScale-15)+'px';$('referenceResize').style.top=(state.refY+state.refH*state.refScale-15)+'px';}
-  function fitReference(){if(!state.reference)return;const bounds=workspace.getBoundingClientRect();state.refScale=Math.min(bounds.width*.85/state.refW,bounds.height*.85/state.refH);state.refX=(bounds.width-state.refW*state.refScale)/2;state.refY=(bounds.height-state.refH*state.refScale)/2;positionReference();}
-  function resetReference(){if(!state.reference)return;state.refScale=state.refInitialScale;state.refX=24;state.refY=24;positionReference();}
-  function zoomReference(factor){if(!state.reference)return;const centerX=state.refX+state.refW*state.refScale/2,centerY=state.refY+state.refH*state.refScale/2;state.refScale=clamp(state.refScale*factor,.02,16);state.refX=centerX-state.refW*state.refScale/2;state.refY=centerY-state.refH*state.refScale/2;positionReference();}
-  $('referenceMove').onclick=()=>{state.referenceMove=!state.referenceMove;$('referenceMove').textContent=state.referenceMove?'Move: on':'Move: off';$('referenceMove').classList.toggle('active',state.referenceMove);};
-  $('referenceZoomOut').onclick=()=>zoomReference(.8);$('referenceZoomIn').onclick=()=>zoomReference(1.25);$('referenceFit').onclick=fitReference;$('referenceReset').onclick=resetReference;
-  $('toggleReference').onclick=()=>{const img=$('referenceImage');img.hidden=!img.hidden;$('referenceResize').hidden=img.hidden;$('toggleReference').textContent=img.hidden?'Show image':'Hide image';};
-  $('removeReference').onclick=()=>{if(state.reference)URL.revokeObjectURL(state.reference);state.reference=null;state.referenceMove=false;$('referenceMove').textContent='Move: off';$('referenceMove').classList.remove('active');$('referenceImage').removeAttribute('src');$('referenceImage').hidden=true;$('referenceResize').hidden=true;closePanels();};
-  let resizeRef=null;$('referenceResize').onpointerdown=e=>{e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);resizeRef={x:e.clientX,y:e.clientY,scale:state.refScale};};$('referenceResize').onpointermove=e=>{if(!resizeRef)return;const dx=e.clientX-resizeRef.x,dy=e.clientY-resizeRef.y;state.refScale=clamp(resizeRef.scale+(dx/state.refW+dy/state.refH)/2,.02,16);positionReference();};$('referenceResize').onpointerup=$('referenceResize').onpointercancel=()=>resizeRef=null;
 
   $('exportButton').onclick=()=>{const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;const c=out.getContext('2d');for(const l of state.layers){if(l.visible){c.globalAlpha=l.opacity;c.drawImage(l.canvas,0,0);}}c.globalAlpha=1;const a=document.createElement('a');a.download=`artist-studio-${Date.now()}.png`;a.href=out.toDataURL('image/png');a.click();};
   $('backButton').onclick=()=>{if(history.length>1)window.history.back();else notify('Artist Studio');};$('fullscreenButton').onclick=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(_){notify('Fullscreen is unavailable here');}};
@@ -494,14 +480,8 @@
     if(!$('referenceWindow'))return;const win=$('referenceWindow');if(!state.reference||win.hidden)return;
     win.style.left=state.refX+'px';win.style.top=state.refY+'px';win.style.width=state.refW+'px';win.style.height=state.refH+'px';
     const img=$('referenceImage');img.style.width=img.naturalWidth+'px';img.style.height=img.naturalHeight+'px';img.style.transform=`translate(${state.refOffsetX}px,${state.refOffsetY}px) scale(${state.refScale})`;
-    $('referenceResizeWidth').style.left=`${state.refW-9}px`;$('referenceResizeWidth').style.top=`${state.refH/2-18}px`;
-    $('referenceResizeHeight').style.left=`${state.refW/2-18}px`;$('referenceResizeHeight').style.top=`${state.refH-9}px`;
     $('referenceResize').style.left=`${state.refW-20}px`;$('referenceResize').style.top=`${state.refH-20}px`;
     $('referenceZoomLabel').textContent=Math.round(state.refScale/state.refInitialScale*100)+'%';
-    $('referenceMoveToggle').classList.toggle('active',state.referenceMode==='window');$('referenceImageMode').classList.toggle('active',state.referenceMode==='image');
-    $('referenceMoveToggle').setAttribute('aria-pressed',String(state.referenceMode==='window'));$('referenceImageMode').setAttribute('aria-pressed',String(state.referenceMode==='image'));
-    $('referenceMoveToggle').textContent=state.referenceMode==='window'?'Moving':'Move window';$('referenceImageMode').textContent=state.referenceMode==='image'?'Panning':'Pan image';
-    win.classList.toggle('reference-draw-mode',state.referenceMode==='draw'&&state.tool!=='eyedropper');
   }
   function clampReferenceImage(){
     const viewport=$('referenceViewport'),width=$('referenceImage').naturalWidth*state.refScale,height=$('referenceImage').naturalHeight*state.refScale;
@@ -510,13 +490,15 @@
   }
   function fitReference(){
     if(!state.reference)return;const viewport=$('referenceViewport'),w=viewport.clientWidth,h=viewport.clientHeight,img=$('referenceImage');
-    state.refInitialScale=Math.min(w/img.naturalWidth,h/img.naturalHeight);state.refScale=state.refInitialScale;
+    state.refScale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
     state.refOffsetX=(w-img.naturalWidth*state.refScale)/2;state.refOffsetY=(h-img.naturalHeight*state.refScale)/2;positionReference();
   }
-  function resetReference(){fitReference();}
-  function zoomReference(factor){
-    if(!state.reference)return;const viewport=$('referenceViewport'),cx=viewport.clientWidth/2,cy=viewport.clientHeight/2,ix=(cx-state.refOffsetX)/state.refScale,iy=(cy-state.refOffsetY)/state.refScale;
-    state.refScale=clamp(state.refScale*factor,state.refInitialScale,state.refInitialScale*50);state.refOffsetX=cx-ix*state.refScale;state.refOffsetY=cy-iy*state.refScale;clampReferenceImage();positionReference();
+  function resetReference(){
+    if(!state.reference)return;const viewport=$('referenceViewport'),img=$('referenceImage');
+    state.refScale=state.refInitialScale;
+    state.refOffsetX=(viewport.clientWidth-img.naturalWidth*state.refScale)/2;
+    state.refOffsetY=(viewport.clientHeight-img.naturalHeight*state.refScale)/2;
+    positionReference();
   }
   function updateFrameStatus(){$('frameWidth').value=state.docW;$('frameHeight').value=state.docH;$('frameStatus').textContent=`${state.docW} × ${state.docH} px`;}
   function resizeDocument(width,height){
@@ -638,19 +620,12 @@
   function deleteLayer(index){if(state.layers.length===1){notify('At least one layer is required');return;}const before=captureStructure();state.layers.splice(index,1);state.active=clamp(state.active-(index<state.active?1:0),0,state.layers.length-1);pushStructure('Delete layer',before);render();drawLayers();}
   $('imageUpload').onchange=e=>{
     const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith('image/')){notify('Choose an image file');e.target.value='';return;}
-    const url=URL.createObjectURL(file),img=$('referenceImage');img.onload=()=>{if(state.reference)URL.revokeObjectURL(state.reference);state.reference=url;const win=$('referenceWindow');win.hidden=false;img.hidden=false;state.refW=Math.min(300,Math.max(180,state.w*.68));state.refH=Math.min(300,Math.max(150,state.h*.42));state.refX=20;state.refY=20;state.refOffsetX=state.refOffsetY=0;positionReference();requestAnimationFrame(()=>fitReference());$('toggleReference').textContent='Hide image';closePanels();};
+    const url=URL.createObjectURL(file),img=$('referenceImage');img.onload=()=>{if(state.reference)URL.revokeObjectURL(state.reference);state.reference=url;const win=$('referenceWindow');win.hidden=false;img.hidden=false;state.refW=Math.min(300,Math.max(180,state.w*.68));state.refH=Math.min(300,Math.max(150,state.h*.42));state.refX=20;state.refY=20;state.refOffsetX=state.refOffsetY=0;positionReference();requestAnimationFrame(()=>{fitReference();state.refInitialScale=state.refScale;});closePanels();};
     img.onerror=()=>{URL.revokeObjectURL(url);notify('Could not load this image');};img.src=url;e.target.value='';
   };
-  function setReferenceMode(mode){state.referenceMode=state.referenceMode===mode?'draw':mode;refGesture=null;$('referenceMove').textContent=state.referenceMode==='window'?'Move window: on':'Move window';$('referenceMove').classList.toggle('active',state.referenceMode==='window');$('referenceImageMode').classList.toggle('active',state.referenceMode==='image');positionReference();}
-  $('referenceMoveToggle').onclick=()=>setReferenceMode('window');
-  $('referenceImageMode').onclick=()=>setReferenceMode('image');
-  $('referenceMove').onclick=()=>setReferenceMode('window');
-  $('referencePipette').onclick=()=>{selectTool('eyedropper');closePanels();notify('Tap a reference pixel to sample');};
-  $('referenceResetButton').onclick=resetReference;$('referenceFitButton').onclick=fitReference;
-  $('referenceZoomIn').onclick=()=>zoomReference(1.25);$('referenceZoomOut').onclick=()=>zoomReference(.8);$('referenceFit').onclick=fitReference;$('referenceReset').onclick=resetReference;
-  $('toggleReference').onclick=()=>{$('referenceImage').hidden=!$('referenceImage').hidden;$('toggleReference').textContent=$('referenceImage').hidden?'Show image':'Hide image';positionReference();};
-  $('closeReference').onclick=()=>{$('referenceWindow').hidden=true;closePanels();};
-  $('removeReference').onclick=()=>{if(state.reference)URL.revokeObjectURL(state.reference);state.reference=null;state.pipette=null;state.referenceMode='draw';$('pipetteLoupe').hidden=true;$('referenceImage').removeAttribute('src');$('referenceWindow').hidden=true;closePanels();};
+  $('referenceFit').onclick=fitReference;
+  $('referenceReset').onclick=resetReference;
+  $('removeReference').onclick=()=>{if(state.reference)URL.revokeObjectURL(state.reference);state.reference=null;state.pipette=null;$('pipetteLoupe').hidden=true;$('referenceImage').removeAttribute('src');$('referenceWindow').hidden=true;closePanels();};
   function rebaseReferenceImageGesture(){
     if(!refGesture?.points?.size)return;
     const points=[...refGesture.points.values()],viewport=$('referenceViewport').getBoundingClientRect();
@@ -664,6 +639,7 @@
   }
   function finishReferencePointer(e){
     if(finishPipette(e,e.type!=='pointercancel'))return;
+    if(refGesture?.type==='window'){refGesture=null;return;}
     if(!refGesture?.points||!refGesture.points.has(e.pointerId))return;
     refGesture.points.delete(e.pointerId);
     if(refGesture.points.size)rebaseReferenceImageGesture();
@@ -673,10 +649,10 @@
     const viewport=e.target.closest('.reference-viewport'),button=e.target.closest('button');
     if(state.tool==='eyedropper'&&viewport){startPipette(e);return;}
     if(button)return;
-    if(state.referenceMode==='window'&&e.target.closest('.reference-titlebar')&&!button){
+    if(e.target.closest('.reference-titlebar')){
       e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);refGesture={type:'window',x:e.clientX,y:e.clientY,startX:state.refX,startY:state.refY};return;
     }
-    if(viewport&&state.referenceMode==='image'){
+    if(viewport){
       e.preventDefault();e.stopPropagation();e.currentTarget.setPointerCapture(e.pointerId);
       if(!refGesture||refGesture.type!=='image')refGesture={type:'image',points:new Map()};
       refGesture.points.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -711,11 +687,12 @@
     if(!resizeGesture)return;const bounds=workspace.getBoundingClientRect(),maxWidth=Math.max(1,bounds.width-state.refX),maxHeight=Math.max(1,bounds.height-state.refY);
     if(resizeGesture.dimension!=='height')state.refW=clamp(resizeGesture.w+e.clientX-resizeGesture.x,Math.min(180,maxWidth),maxWidth);
     if(resizeGesture.dimension!=='width')state.refH=clamp(resizeGesture.h+e.clientY-resizeGesture.y,Math.min(140,maxHeight),maxHeight);
-    clampReferenceImage();positionReference();
+    positionReference();
   }
-  for(const [id,dimension] of [['referenceResizeWidth','width'],['referenceResizeHeight','height'],['referenceResize','both']]){
-    const handle=$(id);handle.onpointerdown=e=>beginWindowResize(e,dimension);handle.onpointermove=moveWindowResize;handle.onpointerup=handle.onpointercancel=()=>{resizeGesture=null;};
-  }
+  const referenceResize=$('referenceResize');
+  referenceResize.onpointerdown=e=>beginWindowResize(e,'both');
+  referenceResize.onpointermove=moveWindowResize;
+  referenceResize.onpointerup=referenceResize.onpointercancel=()=>{resizeGesture=null;};
   $('exportButton').onclick=()=>{
     const out=document.createElement('canvas');out.width=state.docW;out.height=state.docH;const ctx=out.getContext('2d');
     if(!$('transparentToggle').checked){ctx.fillStyle=state.canvasBackground;ctx.fillRect(0,0,state.docW,state.docH);}
