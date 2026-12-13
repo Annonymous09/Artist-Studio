@@ -57,7 +57,7 @@
 #referenceImage{position:absolute;left:0;top:0;max-width:none;border:0;outline:0;transform-origin:top left;pointer-events:none;user-select:none}
 .reference-footer{height:31px;border-radius:0 0 12px 12px}
 .reference-footer span{flex:1;color:#c5d5da;font-size:9px}
-.reference-resize{right:-10px!important;bottom:-10px!important;left:auto!important;top:auto!important;width:26px;height:26px}
+.reference-resize{position:absolute;z-index:10;width:26px;height:26px}
 .color-sets{display:flex;align-items:center;gap:5px}
 .set-tabs{display:flex;gap:5px;overflow:auto;flex:1}
 .set-tab,.small-action{flex:none;border:1px solid #34424a;border-radius:8px;padding:6px 9px;background:#202a32;color:#afc0c7;font-size:10px}
@@ -211,6 +211,48 @@
 @media(max-width:360px){
   .color-picker-grid{grid-template-columns:minmax(0,1fr) 36px;gap:8px}
   .set-swatch-wrap,.set-swatch,.recent-swatch{width:30px;height:30px}
+}
+
+#moreButton{display:grid;place-items:center;flex:none;width:38px;height:38px;border:1px solid #3c405a;border-radius:50%;background:#101321e8;color:#f2f4ff}
+#moreButton svg{width:22px;height:22px;fill:currentColor;stroke:none}
+.more-panel{position:fixed;top:66px;right:12px;bottom:auto;left:auto;width:min(340px,calc(100vw - 20px));max-height:calc(100dvh - 82px);overflow:auto;transform:none;border-radius:16px}
+.more-section+.more-section{margin-top:12px;padding-top:10px;border-top:1px solid #30364e}
+.more-section-title{display:block;margin-bottom:7px;color:#929ab7;font-size:9px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
+.more-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.more-grid button{min-height:42px;padding:7px;border:1px solid #343a56;border-radius:10px;background:#151a2a;color:#dce1ff;font-size:11px;text-align:left}
+.reference-window{overflow:visible}
+.reference-viewport{border-radius:0 0 8px 8px}
+.reference-titlebar strong{cursor:default}
+.reference-titlebar button[aria-pressed=true]{border-color:#41d7ff;background:#152a3a;color:#9beaff}
+.reference-resize{position:absolute;z-index:10;right:auto!important;bottom:auto!important;left:0;top:0;width:36px;height:36px;padding:0;border:1px solid #7fe6f2;border-radius:11px;background:#13202bef;touch-action:none;user-select:none}
+.reference-resize-width{cursor:ew-resize}
+.reference-resize-height{cursor:ns-resize}
+.reference-resize-corner{cursor:nwse-resize}
+.reference-resize-width::before,.reference-resize-height::before{content:"";display:block;margin:auto;border-radius:5px;background:#a6f1fa}
+.reference-resize-width::before{width:4px;height:19px}
+.reference-resize-height::before{width:19px;height:4px}
+.reference-resize-corner{font-size:19px;line-height:1}
+.reference-panel .reference-actions button{min-height:34px}
+.reference-panel small{line-height:1.45}
+.pipette-loupe{position:fixed;z-index:40;width:144px;height:144px;border:4px solid #f3f5ff;border-radius:50%;overflow:hidden;pointer-events:none;box-shadow:0 4px 18px #000b,0 0 0 2px #151a2a;touch-action:none}
+.pipette-loupe[hidden]{display:none}
+.pipette-loupe canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.pipette-crosshair{position:absolute;z-index:1;left:50%;top:50%;background:#fff;box-shadow:0 0 0 1px #111522}
+.pipette-crosshair-x{width:100%;height:1px;transform:translate(-50%,-50%)}
+.pipette-crosshair-y{width:1px;height:100%;transform:translate(-50%,-50%)}
+.pipette-color-preview{position:absolute;z-index:2;right:11px;bottom:11px;width:25px;height:25px;border:2px solid #fff;border-radius:50%;background:var(--pipette-color,#fff);box-shadow:0 1px 5px #000b}
+@media(max-width:700px){
+  #moreButton{display:grid}
+  .more-panel{top:64px;right:8px;left:auto;bottom:auto;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 78px);transform:none}
+  .reference-titlebar{height:38px}
+  .reference-titlebar button{min-height:30px;padding:5px 7px;font-size:9px}
+  .reference-resize{width:40px;height:40px;border-radius:13px}
+  .pipette-loupe{width:132px;height:132px}
+}
+@media(max-width:360px){
+  .reference-titlebar{gap:3px;padding-inline:4px}
+  .reference-titlebar button{padding-inline:5px;font-size:8px}
+  .pipette-loupe{width:120px;height:120px}
 }
 @media(max-width:360px){
   .dock-primary .tool-button:not(.color-wheel-button){height:48px}
