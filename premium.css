@@ -30,7 +30,7 @@
 .topbar .layer-status{margin-left:auto;max-width:76px}
 #moreButton{font-size:22px;letter-spacing:1px}
 :root{--workspace-size:min(calc(100vw - 16px),calc(100dvh - 330px))}
-.workspace{position:relative;inset:auto;flex:none;width:var(--workspace-size);height:var(--workspace-size);margin:8px auto 28px;border-radius:2px;box-shadow:0 12px 28px #0005;background:#fff}
+.workspace{position:relative;inset:auto;flex:none;width:var(--workspace-size);height:var(--workspace-size);margin:8px auto 28px;border-radius:2px;box-shadow:0 12px 28px #0005;background:#25282d}
 #viewCanvas{z-index:2}
 .canvas-badge{top:7px;right:7px;z-index:4;font-size:10px}
 .tool-shelf{position:relative;left:auto;right:auto;bottom:auto;z-index:6;width:100%;padding:0 8px calc(10px + env(safe-area-inset-bottom));background:transparent;border:0;backdrop-filter:none}
@@ -241,6 +241,13 @@
 .pipette-crosshair-x{width:100%;height:1px;transform:translate(-50%,-50%)}
 .pipette-crosshair-y{width:1px;height:100%;transform:translate(-50%,-50%)}
 .pipette-color-preview{position:absolute;z-index:2;right:11px;bottom:11px;width:25px;height:25px;border:2px solid #fff;border-radius:50%;background:var(--pipette-color,#fff);box-shadow:0 1px 5px #000b}
+.workspace{background:var(--workspace-background,#25282d);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 12px 28px #0005}
+.canvas-pan-toggle{width:100%;min-height:36px;margin:0 0 9px;border:1px solid #35444d;border-radius:8px;background:#202a32;color:#bdcbd2}
+.canvas-pan-toggle[aria-pressed=true]{border-color:#51d5e8;background:#14343c;color:#a5f2fa}
+.background-setting{display:grid;grid-template-columns:1fr 1.15fr 40px;align-items:center;gap:7px;margin:8px 0;color:#aab9c1;font-size:11px}
+.background-setting select{width:100%;min-width:0;height:34px;padding:0 7px;border:1px solid #35424b;border-radius:8px;background:#12181e;color:#eef5f8}
+.background-setting input[type=color]{width:40px;height:34px;padding:3px;border:1px solid #35424b;border-radius:8px;background:#12181e}
+.background-setting input[type=color][hidden]{display:none}
 @media(max-width:700px){
   #moreButton{display:grid}
   .more-panel{top:64px;right:8px;left:auto;bottom:auto;width:min(340px,calc(100vw - 16px));max-height:calc(100dvh - 78px);transform:none}

@@ -5,9 +5,10 @@
   const view = canvas.getContext('2d', { alpha: true, desynchronized: true });
   const brushes = ['Pencil','Pen','Soft Brush','Hard Brush','Airbrush','Watercolor','Marker','Oil Brush','Charcoal','Smudge Brush','Dry Brush','Ink Brush','Feather Brush','Pastel Brush','Glyph Brush','Particle Brush'];
   const erasers = ['Soft Eraser','Hard Eraser','Vector Eraser','Pixel Eraser','Magic Eraser','Brush Eraser','Block Eraser','Noise Eraser','Shade Eraser','Round Eraser'];
-  const state = { w:0,h:0,dpr:1,docW:1200,docH:1200,fit:1,offsetX:0,offsetY:0,zoom:1,panX:0,panY:0,tool:'brush',brush:'Pencil',eraser:'Hard Eraser',size:12,opacity:1,colorOpacity:1,smoothing:.35,color:'#28c9e8',previous:'#28c9e8',layers:[],active:0,undo:[],redo:[],stroke:null,pointers:new Map(),gesture:null,referenceGesture:null,pipette:null,grid:true,gridSpacing:32,tolerance:24,closeGaps:false,reference:null,refX:24,refY:24,refW:240,refH:200,refScale:1,refInitialScale:1,refOffsetX:0,refOffsetY:0,referenceMode:'draw',referenceMove:false,recent:[],hue:190,sat:.83,val:.91,toastTimer:0,historyLabel:'Ready',historyStructures:[] };
+  const state = { w:0,h:0,dpr:1,docW:1200,docH:1200,fit:1,offsetX:0,offsetY:0,zoom:1,panX:0,panY:0,tool:'brush',brush:'Pencil',eraser:'Hard Eraser',size:12,opacity:1,colorOpacity:1,smoothing:.35,color:'#28c9e8',previous:'#28c9e8',layers:[],active:0,undo:[],redo:[],stroke:null,pointers:new Map(),gesture:null,navigationGesture:false,panCanvas:false,canvasBackground:'#ffffff',referenceGesture:null,pipette:null,grid:true,gridSpacing:32,tolerance:24,closeGaps:false,reference:null,refX:24,refY:24,refW:240,refH:200,refScale:1,refInitialScale:1,refOffsetX:0,refOffsetY:0,referenceMode:'draw',referenceMove:false,recent:[],hue:190,sat:.83,val:.91,toastTimer:0,historyLabel:'Ready',historyStructures:[] };
   let nextLayerId=0;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  const minCanvasZoom=.6,maxCanvasZoom=50;
   function notify(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>t.classList.remove('show'),1350);}
   function createLayer(name){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(state.w*state.dpr));c.height=Math.max(1,Math.round(state.h*state.dpr));const ctx=c.getContext('2d',{alpha:true,willReadFrequently:true});ctx.setTransform(state.dpr,0,0,state.dpr,0,0);return{id:++nextLayerId,name,canvas:c,ctx,visible:true,opacity:1};}
   function sizeCanvas(){const r=workspace.getBoundingClientRect();if(!r.width||!r.height)return;const oldW=state.w,oldH=state.h,oldDpr=state.dpr;state.w=r.width;state.h=r.height;state.dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(state.w*state.dpr);canvas.height=Math.round(state.h*state.dpr);if(!state.layers.length)state.layers=[createLayer('Layer 1')];else if(oldW&&oldH&&(oldW!==state.w||oldH!==state.h||oldDpr!==state.dpr)){for(const l of state.layers){const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;const x=c.getContext('2d',{alpha:true,willReadFrequently:true});x.drawImage(l.canvas,0,0,l.canvas.width,l.canvas.height,0,0,c.width,c.height);x.setTransform(state.dpr,0,0,state.dpr,0,0);l.canvas=c;l.ctx=x;}}render();drawLayers();}
@@ -114,7 +115,8 @@
   function down(e){if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(state.tool==='eyedropper'){sample(pos(e));return;}canvas.setPointerCapture(e.pointerId);const isReference=!!referencePoint(e.clientX,e.clientY);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,reference:isReference});if(state.pointers.size>=2){if(state.stroke)endStroke();const a=[...state.pointers.values()],m=mid(a[0],a[1]),r=workspace.getBoundingClientRect();if(state.referenceMove&&a.every(p=>p.reference)){const d=dist(a[0],a[1]);state.referenceGesture={type:'pinch',distance:d,scale:state.refScale,anchorX:(m.x-r.left-state.refX)/state.refScale,anchorY:(m.y-r.top-state.refY)/state.refScale};state.gesture=null;}else{const cr=canvas.getBoundingClientRect();state.referenceGesture=null;state.gesture={distance:dist(a[0],a[1]),zoom:state.zoom,worldX:(m.x-cr.left-state.panX)/state.zoom,worldY:(m.y-cr.top-state.panY)/state.zoom};}return;}if(state.referenceMove&&isReference){state.referenceGesture={type:'drag',x:e.clientX,y:e.clientY,refX:state.refX,refY:state.refY};return;}startStroke(pos(e));}
   function move(e){if(!state.pointers.has(e.pointerId))return;const current=state.pointers.get(e.pointerId);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,reference:current.reference});if(state.referenceGesture){if(state.referenceGesture.type==='drag'){state.refX=state.referenceGesture.refX+e.clientX-state.referenceGesture.x;state.refY=state.referenceGesture.refY+e.clientY-state.referenceGesture.y;}else if(state.pointers.size>=2){const a=[...state.pointers.values()],m=mid(a[0],a[1]),r=workspace.getBoundingClientRect();state.refScale=clamp(state.referenceGesture.scale*dist(a[0],a[1])/Math.max(1,state.referenceGesture.distance),.02,16);state.refX=m.x-r.left-state.referenceGesture.anchorX*state.refScale;state.refY=m.y-r.top-state.referenceGesture.anchorY*state.refScale;}positionReference();return;}if(state.pointers.size>=2){if(state.stroke)state.stroke=null;const a=[...state.pointers.values()],m=mid(a[0],a[1]),r=canvas.getBoundingClientRect();if(!state.gesture){state.gesture={distance:dist(a[0],a[1]),zoom:state.zoom,worldX:(m.x-r.left-state.panX)/state.zoom,worldY:(m.y-r.top-state.panY)/state.zoom};return;}state.zoom=clamp(state.gesture.zoom*dist(a[0],a[1])/Math.max(1,state.gesture.distance),.1,50);state.panX=m.x-r.left-state.gesture.worldX*state.zoom;state.panY=m.y-r.top-state.gesture.worldY*state.zoom;render();return;}if(!state.gesture&&state.stroke)moveStroke(pos(e));}
   function up(e){if(finishPipette(e,e.type!=='pointercancel'))return;state.pointers.delete(e.pointerId);if(state.pointers.size<2)state.gesture=null;if(state.pointers.size<2)state.referenceGesture=null;if(!state.pointers.size)endStroke();}
-  canvas.addEventListener('pointerdown',down,{passive:false});canvas.addEventListener('pointermove',move,{passive:false});canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('lostpointercapture',()=>{state.pointers.clear();state.gesture=null;state.referenceGesture=null;endStroke();});
+  canvas.addEventListener('pointerdown',down,{passive:false});canvas.addEventListener('pointermove',move,{passive:false});canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);canvas.addEventListener('lostpointercapture',e=>{if(state.pointers.has(e.pointerId))up(e);});
+  workspace.addEventListener('wheel',e=>{if(e.target.closest('#referenceWindow'))return;e.preventDefault();zoomCanvasAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0015));},{passive:false});
 
   function drawLayers(){const list=$('layerList');if(!list)return;list.replaceChildren();state.layers.forEach((l,i)=>{const row=document.createElement('div');row.className='layer-item'+(i===state.active?' active':'');const thumb=document.createElement('canvas');thumb.className='layer-thumb';thumb.width=72;thumb.height=60;thumb.getContext('2d').drawImage(l.canvas,0,0,72,60);const eye=document.createElement('button');eye.textContent=l.visible?'◉':'○';eye.onclick=()=>{l.visible=!l.visible;render();drawLayers();};const name=document.createElement('input');name.className='layer-name';name.value=l.name;name.onchange=()=>{l.name=name.value.trim()||`Layer ${i+1}`;render();drawLayers();};const opacity=document.createElement('input');opacity.type='range';opacity.min='0';opacity.max='100';opacity.value=Math.round(l.opacity*100);opacity.className='layer-opacity';opacity.oninput=()=>{l.opacity=Number(opacity.value)/100;render();};const select=document.createElement('button');select.textContent='●';select.onclick=()=>{state.active=i;render();drawLayers();};const up=document.createElement('button');up.textContent='↑';up.disabled=i===state.layers.length-1;up.onclick=()=>reorder(i,1);const dn=document.createElement('button');dn.textContent='↓';dn.disabled=i===0;dn.onclick=()=>reorder(i,-1);const del=document.createElement('button');del.textContent='×';del.onclick=()=>deleteLayer(i);row.append(thumb,eye,name,opacity,select,up,dn,del);list.append(row);});}
   function reorder(i,d){const j=i+d;if(j<0||j>=state.layers.length)return;[state.layers[i],state.layers[j]]=[state.layers[j],state.layers[i]];state.active=j;render();drawLayers();}
@@ -154,15 +156,27 @@
     const ctx=c.getContext('2d',{alpha:true,willReadFrequently:true});
     return{id:++nextLayerId,name,canvas:c,ctx,visible:true,opacity:1};
   }
+  const checkerTile=document.createElement('canvas');checkerTile.width=checkerTile.height=48;
+  const checkerContext=checkerTile.getContext('2d');
+  checkerContext.fillStyle='#fff';checkerContext.fillRect(0,0,48,48);
+  checkerContext.fillStyle='#e5e9eb';checkerContext.fillRect(24,0,24,24);checkerContext.fillRect(0,24,24,24);
+  const checkerPattern=view.createPattern(checkerTile,'repeat');
   function documentScale(){return state.fit*state.zoom;}
   function centerOffsetX(){return(state.w-state.docW*state.fit)/2;}
   function centerOffsetY(){return(state.h-state.docH*state.fit)/2;}
+  function clampPan(){
+    const marginX=Math.min(48,state.w*.15),marginY=Math.min(48,state.h*.15),scale=documentScale();
+    state.panX=clamp(state.panX,marginX-centerOffsetX()-state.docW*scale,state.w-marginX-centerOffsetX());
+    state.panY=clamp(state.panY,marginY-centerOffsetY()-state.docH*scale,state.h-marginY-centerOffsetY());
+  }
   function sizeCanvas(){
     const r=workspace.getBoundingClientRect();if(!r.width||!r.height)return;
     state.w=r.width;state.h=r.height;state.dpr=clamp(window.devicePixelRatio||1,1,3);
     canvas.width=Math.max(1,Math.round(state.w*state.dpr));canvas.height=Math.max(1,Math.round(state.h*state.dpr));
     state.fit=Math.min(state.w/state.docW,state.h/state.docH);
-    if(!state.layers.length){state.zoom=5;state.panX=-(state.docW*state.fit*(state.zoom-1))/2;state.panY=-(state.docH*state.fit*(state.zoom-1))/2;state.layers=[createLayer('Layer 1')];}
+    state.zoom=clamp(state.zoom,minCanvasZoom,maxCanvasZoom);
+    if(!state.layers.length)state.layers=[createLayer('Layer 1')];
+    clampPan();
     render();drawLayers();updateFrameStatus();
   }
   function render(){
@@ -171,12 +185,12 @@
     const scale=documentScale(),ox=centerOffsetX()+state.panX,oy=centerOffsetY()+state.panY;
     view.setTransform(state.dpr*scale,0,0,state.dpr*scale,state.dpr*ox,state.dpr*oy);
     view.save();view.beginPath();view.rect(0,0,state.docW,state.docH);view.clip();
-    if(!$('transparentToggle').checked){view.fillStyle='#fff';view.fillRect(0,0,state.docW,state.docH);}
-    else{const tile=24;for(let y=0;y<state.docH;y+=tile)for(let x=0;x<state.docW;x+=tile){view.fillStyle=((Math.floor(x/tile)+Math.floor(y/tile))%2)?'#e5e9eb':'#fff';view.fillRect(x,y,tile,tile);}}
+    if($('transparentToggle').checked){view.fillStyle=checkerPattern;view.fillRect(0,0,state.docW,state.docH);}
+    else{view.fillStyle=state.canvasBackground;view.fillRect(0,0,state.docW,state.docH);}
     for(const l of state.layers){if(l.visible){view.globalAlpha=l.opacity;view.drawImage(l.canvas,0,0);}}
     view.globalAlpha=1;
     if(state.grid)paintGrid();
-    view.restore();view.setTransform(state.dpr,0,0,state.dpr,0,0);view.strokeStyle='rgba(25,42,50,.5)';view.lineWidth=1/state.dpr;view.strokeRect(ox,oy,state.docW*scale,state.docH*scale);
+    view.restore();view.setTransform(state.dpr,0,0,state.dpr,0,0);view.strokeStyle='rgba(20,25,30,.55)';view.lineWidth=1/state.dpr;view.strokeRect(ox,oy,state.docW*scale,state.docH*scale);
     $('zoomIndicator').textContent=Math.round(state.zoom*100)+'%';
     const active=state.layers[state.active];$('layerStatus').textContent=active?active.name:'No layer';
     $('canvasBadge').textContent=`${state.docW} × ${state.docH} px`;
@@ -326,20 +340,68 @@
     if(state.tool==='shape'){s.layer.ctx.save();s.layer.ctx.strokeStyle=state.color;s.layer.ctx.globalAlpha=state.opacity*state.colorOpacity;s.layer.ctx.lineWidth=state.size;s.layer.ctx.lineCap='round';drawShape(s.layer.ctx,s.start,s.last);s.layer.ctx.restore();record(s.layer,s.before,state.shapeKind);render();drawLayers();return;}
     record(s.layer,s.before,state.tool==='eraser'?state.eraser:state.brush);render();drawLayers();
   }
+  function rebaseCanvasGesture(){
+    const points=[...state.pointers.values()],rect=workspace.getBoundingClientRect();
+    if(points.length>=2){
+      const [a,b]=points,center=mid(a,b);
+      state.navigationGesture=true;
+      state.gesture={type:'pinch',distance:Math.max(1,dist(a,b)),zoom:state.zoom,anchorX:(center.x-rect.left-centerOffsetX()-state.panX)/documentScale(),anchorY:(center.y-rect.top-centerOffsetY()-state.panY)/documentScale()};
+    }else if(points.length===1&&state.navigationGesture){
+      const point=points[0];state.gesture={type:'pan',x:point.x,y:point.y,panX:state.panX,panY:state.panY};
+    }else state.gesture=null;
+  }
+  function zoomCanvasAt(clientX,clientY,factor){
+    const rect=workspace.getBoundingClientRect(),anchorX=(clientX-rect.left-centerOffsetX()-state.panX)/documentScale(),anchorY=(clientY-rect.top-centerOffsetY()-state.panY)/documentScale();
+    state.zoom=clamp(state.zoom*factor,minCanvasZoom,maxCanvasZoom);
+    state.panX=clientX-rect.left-centerOffsetX()-anchorX*documentScale();state.panY=clientY-rect.top-centerOffsetY()-anchorY*documentScale();
+    clampPan();render();
+  }
   function down(e){
     if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();
     if(state.tool==='eyedropper'){startPipette(e);return;}
     canvas.setPointerCapture(e.pointerId);state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(state.pointers.size>=2){if(state.stroke){state.stroke.layer.ctx.putImageData(state.stroke.before,0,0);state.stroke=null;render();}const points=[...state.pointers.values()],m=mid(points[0],points[1]),r=workspace.getBoundingClientRect();state.gesture={distance:dist(points[0],points[1]),zoom:state.zoom,worldX:(m.x-r.left-centerOffsetX()-state.panX)/documentScale(),worldY:(m.y-r.top-centerOffsetY()-state.panY)/documentScale()};return;}
-    startStroke(pos(e));
+    if(state.pointers.size>=2){
+      if(state.stroke){
+        state.stroke.layer.ctx.putImageData(state.stroke.before,0,0);
+        state.stroke=null;
+        render();
+      }
+      state.navigationGesture=true;rebaseCanvasGesture();return;
+    }
+    if(state.pointers.size===1&&!state.panCanvas&&!state.navigationGesture){startStroke(pos(e));return;}
+    if(state.stroke){
+      if(state.tool==='shape'){state.stroke.layer.ctx.putImageData(state.stroke.before,0,0);state.stroke=null;render();}
+      else endStroke();
+    }
+    state.navigationGesture=true;rebaseCanvasGesture();
   }
   function move(e){
     if(state.pipette){updatePipette(e);return;}
     if(!state.pointers.has(e.pointerId))return;state.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(state.pointers.size>=2){const points=[...state.pointers.values()],m=mid(points[0],points[1]),r=workspace.getBoundingClientRect();if(!state.gesture){state.gesture={distance:dist(points[0],points[1]),zoom:state.zoom,worldX:(m.x-r.left-centerOffsetX()-state.panX)/documentScale(),worldY:(m.y-r.top-centerOffsetY()-state.panY)/documentScale()};return;}state.zoom=clamp(state.gesture.zoom*dist(points[0],points[1])/Math.max(1,state.gesture.distance),.1,50);state.panX=m.x-r.left-centerOffsetX()-state.gesture.worldX*documentScale();state.panY=m.y-r.top-centerOffsetY()-state.gesture.worldY*documentScale();render();return;}
+    if(state.navigationGesture){
+      if(!state.gesture)rebaseCanvasGesture();
+      if(state.gesture?.type==='pinch'&&state.pointers.size>=2){
+        const [a,b]=[...state.pointers.values()],center=mid(a,b),rect=workspace.getBoundingClientRect();
+        state.zoom=clamp(state.gesture.zoom*dist(a,b)/state.gesture.distance,minCanvasZoom,maxCanvasZoom);
+        state.panX=center.x-rect.left-centerOffsetX()-state.gesture.anchorX*documentScale();state.panY=center.y-rect.top-centerOffsetY()-state.gesture.anchorY*documentScale();
+      }else if(state.gesture?.type==='pan'){
+        const point=state.pointers.values().next().value;
+        state.panX=state.gesture.panX+point.x-state.gesture.x;state.panY=state.gesture.panY+point.y-state.gesture.y;
+      }
+      clampPan();render();return;
+    }
     if(state.stroke)moveStroke(pos(e));
   }
-  function up(e){if(finishPipette(e,e.type!=='pointercancel'))return;if(state.stroke&&state.pointers.size===1&&state.tool!=='shape'){const p=pos(e),last=state.stroke.last;if(dist(last,p)>.15){stampLine(state.stroke.layer,last,p);state.stroke.last=p;}}state.pointers.delete(e.pointerId);if(state.pointers.size<2)state.gesture=null;if(!state.pointers.size)endStroke();}
+  function up(e){
+    if(finishPipette(e,e.type!=='pointercancel'))return;
+    if(!state.pointers.has(e.pointerId))return;
+    if(!state.navigationGesture&&state.stroke&&state.pointers.size===1&&state.tool!=='shape'&&e.type!=='pointercancel'){
+      const p=pos(e),last=state.stroke.last;if(dist(last,p)>.15){stampLine(state.stroke.layer,last,p);state.stroke.last=p;}
+    }
+    state.pointers.delete(e.pointerId);
+    if(state.pointers.size){if(state.navigationGesture)rebaseCanvasGesture();return;}
+    state.gesture=null;state.navigationGesture=false;if(state.stroke)endStroke();
+  }
   function setColor(value,remember=true){
     if(!/^#[\da-f]{6}$/i.test(value))return;const c=value.toLowerCase();if(c!==state.color)state.previous=state.color;state.color=c;
     const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));[state.hue,state.sat,state.val]=rgbHsv(r,g,b);
@@ -357,8 +419,8 @@
   }
   function canvasPixel(sx,sy){
     const r=workspace.getBoundingClientRect(),scale=documentScale(),x=Math.floor((sx-r.left-centerOffsetX()-state.panX)/scale),y=Math.floor((sy-r.top-centerOffsetY()-state.panY)/scale);
-    if(x<0||y<0||x>=state.docW||y>=state.docH)return null;let rgb=[255,255,255];
-    if($('transparentToggle').checked)rgb=((Math.floor(x/24)+Math.floor(y/24))%2)?[229,233,235]:[255,255,255];
+    if(x<0||y<0||x>=state.docW||y>=state.docH)return null;
+    let rgb=$('transparentToggle').checked?(((Math.floor(x/24)+Math.floor(y/24))%2)?[229,233,235]:[255,255,255]):[1,3,5].map(i=>parseInt(state.canvasBackground.slice(i,i+2),16));
     for(const layer of state.layers){if(!layer.visible)continue;const px=layer.ctx.getImageData(x,y,1,1).data,a=px[3]/255*layer.opacity;if(a)rgb=[0,1,2].map(i=>Math.round(px[i]*a+rgb[i]*(1-a)));}
     return rgb;
   }
@@ -380,7 +442,7 @@
       const docY=point?Math.floor(samplePos.y+(y-8)*state.refScale/documentScale()):startY+y;
       const transparent=$('transparentToggle').checked;
       const shade=transparent&&((Math.floor(docX/24)+Math.floor(docY/24))%2)?'#e5e9eb':'#fff';
-      ctx.fillStyle=transparent?shade:'#fff';ctx.fillRect(x,y,1,1);
+      ctx.fillStyle=transparent?shade:state.canvasBackground;ctx.fillRect(x,y,1,1);
     }
     const drawPatch=(source,sourceWidth,sourceHeight,left,top)=>{
       const x=Math.max(0,left),y=Math.max(0,top),right=Math.min(sourceWidth,left+17),bottom=Math.min(sourceHeight,top+17);
@@ -526,11 +588,33 @@
   $('frameWidth').value=state.docW;$('frameHeight').value=state.docH;$('applyFrame').onclick=()=>resizeDocument($('frameWidth').value,$('frameHeight').value);
   $('framePlus').onclick=()=>resizeDocument(state.docW+100,state.docH+100);$('frameMinus').onclick=()=>resizeDocument(Math.max(16,state.docW-100),Math.max(16,state.docH-100));
   document.querySelectorAll('[data-frame]').forEach(button=>button.onclick=()=>{const presets={square:[1200,1200],portrait:[900,1200],landscape:[1200,900]};const [w,h]=presets[button.dataset.frame];resizeDocument(w,h);});
-  $('fitCanvas').onclick=()=>{state.zoom=1;state.panX=state.panY=0;render();};
-  $('resetZoom').onclick=()=>{state.zoom=1;state.panX=state.panY=0;render();};
+  function resetCanvasView(){state.zoom=1;state.panX=state.panY=0;clampPan();render();}
+  $('fitCanvas').onclick=resetCanvasView;
+  $('resetZoom').onclick=resetCanvasView;
   $('closeGapsToggle').onchange=()=>{state.closeGaps=$('closeGapsToggle').checked;};
   $('gridToggle').checked=state.grid;$('gridToggle').onchange=()=>{state.grid=$('gridToggle').checked;render();};
-  $('transparentToggle').onchange=()=>{workspace.classList.toggle('transparent',$('transparentToggle').checked);render();};
+  $('transparentToggle').onchange=render;
+  $('canvasBackgroundSelect').onchange=()=>{
+    const select=$('canvasBackgroundSelect');if(select.value!=='custom')state.canvasBackground=select.value;
+    $('canvasBackgroundColor').hidden=select.value!=='custom';
+    $('transparentToggle').checked=false;render();
+  };
+  $('canvasBackgroundColor').oninput=()=>{
+    $('canvasBackgroundSelect').value='custom';$('canvasBackgroundColor').hidden=false;
+    state.canvasBackground=$('canvasBackgroundColor').value;$('transparentToggle').checked=false;render();
+  };
+  $('workspaceBackgroundSelect').onchange=()=>{
+    const select=$('workspaceBackgroundSelect');$('workspaceBackgroundColor').hidden=select.value!=='custom';
+    workspace.style.setProperty('--workspace-background',select.value==='custom'?$('workspaceBackgroundColor').value:select.value);
+  };
+  $('workspaceBackgroundColor').oninput=()=>{
+    $('workspaceBackgroundSelect').value='custom';$('workspaceBackgroundColor').hidden=false;
+    workspace.style.setProperty('--workspace-background',$('workspaceBackgroundColor').value);
+  };
+  $('panCanvasToggle').onclick=()=>{
+    state.panCanvas=!state.panCanvas;$('panCanvasToggle').setAttribute('aria-pressed',String(state.panCanvas));
+    $('panCanvasToggle').textContent=state.panCanvas?'Pan canvas: on':'Pan canvas';
+  };
   $('gridSpacing').oninput=()=>{state.gridSpacing=Number($('gridSpacing').value);$('gridSpacingOutput').value=state.gridSpacing+' px';render();};
   $('clearButton').onclick=$('moreClear').onclick;
   $('addLayer').onclick=()=>{const before=captureStructure(),layer=createLayer(`Layer ${nextLayerId+1}`);state.layers.push(layer);state.active=state.layers.length-1;pushStructure('Add layer',before);render();drawLayers();};
@@ -606,9 +690,13 @@
   }
   $('exportButton').onclick=()=>{
     const out=document.createElement('canvas');out.width=state.docW;out.height=state.docH;const ctx=out.getContext('2d');
-    if(!$('transparentToggle').checked){ctx.fillStyle='#fff';ctx.fillRect(0,0,state.docW,state.docH);}
+    if(!$('transparentToggle').checked){ctx.fillStyle=state.canvasBackground;ctx.fillRect(0,0,state.docW,state.docH);}
     for(const layer of state.layers){if(layer.visible){ctx.globalAlpha=layer.opacity;ctx.drawImage(layer.canvas,0,0);}}
     ctx.globalAlpha=1;const link=document.createElement('a');link.download=`artist-studio-${Date.now()}.png`;link.href=out.toDataURL('image/png');link.click();
   };
   drawColorSets();setColor('#28c9e8',false);sizeCanvas();updateHistory();
+  if('ResizeObserver' in window){
+    const canvasResizeObserver=new ResizeObserver(()=>sizeCanvas());
+    canvasResizeObserver.observe(workspace);
+  }
 })();
