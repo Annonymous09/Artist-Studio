@@ -1,8 +1,9 @@
 # Artist Studio
 
-A lightweight, mobile-first drawing app with a full-screen canvas and a drawing dock inspired by the supplied mobile reference: floating brush and eraser pickers, a colour control, quick undo/redo/clear/layers actions, and a live brush-size slider. The canvas opens at 500% zoom; tap the zoom control to fit it to the workspace.
+A lightweight, mobile-first drawing app with a full-screen canvas and a drawing dock inspired by the supplied mobile reference: side-by-side floating brush and eraser pickers, a touch-operated hue/saturation colour control, quick undo/redo/clear/layers actions, and a live brush-size slider. The canvas opens at 500% zoom with a non-exported grid overlay; tap the zoom control to fit it to the workspace.
 
 The app also includes touch zoom/pan, a separate floating reference image, a saturation/brightness colour picker, fill, layers, history, grid, and PNG export.
+The canvas starts empty; the sketch shown in the UI reference is not included as artwork.
 
 Open `index.html` directly or serve this directory with any static web server; there is no build step or external runtime dependency.
 

@@ -109,6 +109,7 @@
   .topbar .top-spacer{display:block;flex:1}
   .topbar .layer-status{display:none}
   #moreButton{font-size:20px;letter-spacing:1px}
+  #moreButton{display:none}
   .workspace{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:0;background:#f7f6ff;box-shadow:none}
   #viewCanvas{z-index:2}
   .canvas-badge{display:none}
@@ -133,7 +134,7 @@
   .dock-size output{cursor:pointer}
   .size-settings{display:none}
   .popup{z-index:14;top:auto;bottom:calc(145px + env(safe-area-inset-bottom));left:50%;width:min(360px,calc(100vw - 20px));max-height:calc(100dvh - 185px);transform:translateX(-50%);padding:11px;background:rgba(13,16,29,.95);border:1px solid #353a56;border-radius:17px;box-shadow:0 12px 34px #0009}
-  .brush-panel,.eraser-panel{position:fixed;top:auto;bottom:calc(150px + env(safe-area-inset-bottom));width:calc(50vw - 8px);height:174px;max-height:calc(100dvh - 170px);padding:8px;border-color:#424761;border-radius:15px;background:rgba(13,16,29,.95);animation:tool-panel-in .16s ease-out both}
+  .brush-panel,.eraser-panel{position:fixed;top:auto;bottom:calc(160px + env(safe-area-inset-bottom));width:calc(50vw - 8px);height:174px;max-height:calc(100dvh - 170px);padding:8px;border-color:#424761;border-radius:15px;background:rgba(13,16,29,.95);animation:tool-panel-in .16s ease-out both}
   .brush-panel{left:5px;transform:none}
   .eraser-panel{left:auto;right:5px;transform:none}
   .popup-heading{gap:7px;min-height:22px;margin-bottom:7px}

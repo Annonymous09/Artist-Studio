@@ -3,9 +3,9 @@
   const $ = id => document.getElementById(id);
   const workspace = $('workspace'), canvas = $('viewCanvas');
   const view = canvas.getContext('2d', { alpha: true, desynchronized: true });
-  const brushes = ['Pencil','Pen','Soft Brush','Hard Brush','Marker','Oil Brush','Airbrush','Watercolor','Dry Brush','Ink Brush','Feather Brush','Charcoal','Pastel Brush','Glyph Brush','Particle Brush','Smudge Brush'];
+  const brushes = ['Pencil','Pen','Soft Brush','Hard Brush','Airbrush','Watercolor','Marker','Oil Brush','Charcoal','Smudge Brush','Dry Brush','Ink Brush','Feather Brush','Pastel Brush','Glyph Brush','Particle Brush'];
   const erasers = ['Soft Eraser','Hard Eraser','Vector Eraser','Pixel Eraser','Magic Eraser','Brush Eraser','Block Eraser','Noise Eraser','Shade Eraser','Round Eraser'];
-  const state = { w:0,h:0,dpr:1,docW:1200,docH:1200,fit:1,offsetX:0,offsetY:0,zoom:1,panX:0,panY:0,tool:'brush',brush:'Pencil',eraser:'Hard Eraser',size:12,opacity:1,colorOpacity:1,smoothing:.35,color:'#28c9e8',previous:'#28c9e8',layers:[],active:0,undo:[],redo:[],stroke:null,pointers:new Map(),gesture:null,referenceGesture:null,grid:false,gridSpacing:32,tolerance:24,closeGaps:false,reference:null,refX:24,refY:24,refW:240,refH:200,refScale:1,refInitialScale:1,refOffsetX:0,refOffsetY:0,referenceMode:'draw',referenceMove:false,recent:[],hue:190,sat:.83,val:.91,toastTimer:0,historyLabel:'Ready',historyStructures:[] };
+  const state = { w:0,h:0,dpr:1,docW:1200,docH:1200,fit:1,offsetX:0,offsetY:0,zoom:1,panX:0,panY:0,tool:'brush',brush:'Pencil',eraser:'Hard Eraser',size:12,opacity:1,colorOpacity:1,smoothing:.35,color:'#28c9e8',previous:'#28c9e8',layers:[],active:0,undo:[],redo:[],stroke:null,pointers:new Map(),gesture:null,referenceGesture:null,grid:true,gridSpacing:32,tolerance:24,closeGaps:false,reference:null,refX:24,refY:24,refW:240,refH:200,refScale:1,refInitialScale:1,refOffsetX:0,refOffsetY:0,referenceMode:'draw',referenceMove:false,recent:[],hue:190,sat:.83,val:.91,toastTimer:0,historyLabel:'Ready',historyStructures:[] };
   let nextLayerId=0;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   function notify(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>t.classList.remove('show'),1350);}
@@ -28,7 +28,48 @@
   function showToolPanel(id){panelIds.filter(panel=>panel!=='brushPanel'&&panel!=='eraserPanel').forEach(panel=>$(panel).hidden=true);$(id).hidden=false;}
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{const panel=b.closest('.popup');if(panel)panel.hidden=true;else closePanels();});
   function selectTool(name){state.tool=name;document.querySelectorAll('.tool-button').forEach(b=>b.classList.remove('selected'));const ids={brush:'brushButton',eraser:'eraserButton',fill:'fillButton',eyedropper:'eyedropperButton'};if(ids[name])$(ids[name]).classList.add('selected');}
-  function optionGrid(id,names,kind){const root=$(id);names.forEach((name,i)=>{const b=document.createElement('button');b.className='option-button';b.setAttribute('aria-label',name);b.innerHTML=`<span class="tool-swatch ${kind}-swatch swatch-${i}"><svg viewBox="0 0 36 36" aria-hidden="true">${kind==='brush'?'<path d="M7 28 24 8l5 4-17 20-6 1z"/><path d="m22 10 5 4M7 28l5 4" />':'<path d="m7 21 13-13a3 3 0 0 1 4 0l6 6a3 3 0 0 1 0 4L17 31H9l-3-3v-4z"/><path d="m12 16 11 11" />'}</svg></span><small>${name.replace(' Brush','').replace(' Eraser','')}</small>`;if(kind==='eraser'&&name==='Vector Eraser'){b.disabled=true;b.title='Vector erasing requires vector layers';b.setAttribute('aria-label','Vector Eraser unavailable on raster layers');}b.onclick=()=>{if(b.disabled)return;if(kind==='brush'){state.brush=name;selectTool('brush');}else{state.eraser=name;selectTool('eraser');}root.querySelectorAll('.option-button').forEach(x=>x.classList.toggle('active',x===b));};root.appendChild(b);});const selected=kind==='brush'?state.brush:state.eraser;const match=[...root.querySelectorAll('.option-button')].find(button=>button.getAttribute('aria-label')===selected);(match||root.firstElementChild)?.classList.add('active');}
+  const brushIcons={
+    Pencil:'<path d="m5 29 18-21 7 6-18 21-8 2z"/><path d="m5 29 7 6m11-27 7 6"/>',
+    Pen:'<path d="m7 29 17-22 6 6-21 17-4 3z"/><path d="m24 7 6 6M10 28l5-6m-2 9 8-11"/>',
+    'Soft Brush':'<path d="M5 22c3-8 10-13 18-14 5-.5 9 3 8 7-1 8-9 13-18 15-6 1-10-2-8-8z"/>',
+    'Hard Brush':'<path d="m5 27 19-20 8 8-20 18-7-1z"/><path d="m24 7 8 8"/>',
+    Airbrush:'<path d="m6 28 12-15 7 5-12 15-7 1z"/><path d="m18 13 3-5m1 8 5-6"/><circle cx="27" cy="5" r="1"/><circle cx="32" cy="9" r="1"/><circle cx="27" cy="12" r="1"/>',
+    Watercolor:'<path d="M18 4C14 11 7 17 8 24a10 10 0 0 0 20 0c1-7-6-13-10-20z"/><path d="M13 25c1 3 3 4 6 4"/>',
+    Marker:'<path d="m7 26 17-19 7 7-18 19-7-1z"/><path d="m24 7 7 7M7 26l6 7"/>',
+    'Oil Brush':'<path d="m5 29 18-21 7 6-18 21-8 1z"/><path d="m20 11 5 4m-9 3 5 4m-11 0 5 4"/>',
+    Charcoal:'<path d="m6 29 18-21 6 5-17 22-8 1z"/><path d="m8 26 15-17m-11 23 16-19m-12 20 15-17" stroke-dasharray="1 2"/>',
+    'Smudge Brush':'<path d="m6 26 18-19 7 7-18 19-7 1z"/><path d="M7 29c-3 2-4 4-4 5m9-2 8 1m-4-5 8-2"/>',
+    'Dry Brush':'<path d="m6 28 19-21 6 6-18 20-7 1z"/><path d="m20 12 4 3m-9 5 5 3m-10 2 4 2" stroke-dasharray="2 2"/>',
+    'Ink Brush':'<path d="M8 29 24 6l6 5-13 24-9 1z"/><path d="m24 6 6 5m-17 17 5 2"/>',
+    'Feather Brush':'<path d="M7 29C9 12 19 5 31 5c0 12-7 23-22 28l-4 1z"/><path d="m9 31 18-22M14 24l-5-3m10-4-5-4m1 15 7-2"/>',
+    'Pastel Brush':'<path d="m7 27 17-19 7 7-18 19-7-1z"/><path d="m24 8 7 7" stroke-width="4"/>',
+    'Glyph Brush':'<path d="m18 4 3.2 9.2L31 16l-9.8 3.1L18 29l-3.1-9.9L5 16l9.9-2.8z"/><path d="m29 24 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
+    'Particle Brush':'<circle cx="8" cy="25" r="2"/><circle cx="14" cy="16" r="2.5"/><circle cx="22" cy="10" r="2"/><circle cx="24" cy="23" r="3"/><circle cx="11" cy="32" r="1.5"/><circle cx="31" cy="16" r="1.5"/>'
+  };
+  const eraserIcons={
+    'Soft Eraser':'<path d="m6 21 12-13a3 3 0 0 1 4 0l7 7a3 3 0 0 1 0 4L18 31H9l-4-4a4 4 0 0 1 1-6z"/><path d="m12 17 12 11"/>',
+    'Hard Eraser':'<path d="m5 22 14-14a3 3 0 0 1 4 0l8 8a3 3 0 0 1 0 4L18 33H8l-3-3a5 5 0 0 1 0-8z"/><path d="m12 16 12 12"/>',
+    'Vector Eraser':'<path d="m5 22 14-14a3 3 0 0 1 4 0l8 8a3 3 0 0 1 0 4L18 33H8l-3-3a5 5 0 0 1 0-8z"/><path d="m11 17 12 11m-16-5 5 5"/>',
+    'Pixel Eraser':'<path d="M7 10h8v8H7zm8 8h8v8h-8zm8-8h6v8h-6zM7 26h8v6H7z"/>',
+    'Magic Eraser':'<path d="m5 22 14-14a3 3 0 0 1 4 0l8 8a3 3 0 0 1 0 4L18 33H8l-3-3a5 5 0 0 1 0-8z"/><path d="m12 16 12 12"/><path d="m6 7 1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>',
+    'Brush Eraser':'<path d="m7 23 13-14a3 3 0 0 1 4 0l7 7a3 3 0 0 1 0 4L19 32H9l-3-3a4 4 0 0 1 1-6z"/><path d="m12 18 12 11"/>',
+    'Block Eraser':'<path d="m7 21 12-13a3 3 0 0 1 4 0l7 7a3 3 0 0 1 0 4L18 31H8l-3-4a5 5 0 0 1 2-6z"/><path d="m11 17 12 11"/>',
+    'Noise Eraser':'<path d="m7 22 12-13a3 3 0 0 1 4 0l7 7a3 3 0 0 1 0 4L18 31H8l-3-4a5 5 0 0 1 2-5z"/><path d="m12 17 12 11" stroke-dasharray="1 2"/>',
+    'Shade Eraser':'<path d="m7 22 12-13a3 3 0 0 1 4 0l7 7a3 3 0 0 1 0 4L18 31H8l-3-4a5 5 0 0 1 2-5z"/><path d="m12 17 12 11" opacity=".45"/>',
+    'Round Eraser':'<rect x="7" y="12" width="23" height="13" rx="6.5" transform="rotate(-45 18.5 18.5)"/><path d="m12 16 12 12"/>'
+  };
+  function optionGrid(id,names,kind){
+    const root=$(id),icons=kind==='brush'?brushIcons:eraserIcons;
+    names.forEach((name,i)=>{
+      const b=document.createElement('button');b.className='option-button';b.setAttribute('aria-label',name);
+      b.innerHTML=`<span class="tool-swatch ${kind}-swatch swatch-${i}"><svg viewBox="0 0 36 36" aria-hidden="true">${icons[name]}</svg></span><small>${name.replace(' Brush','').replace(' Eraser','')}</small>`;
+      if(kind==='eraser'&&name==='Vector Eraser'){b.disabled=true;b.title='Vector erasing requires vector layers';b.setAttribute('aria-label','Vector Eraser unavailable on raster layers');}
+      b.onclick=()=>{if(b.disabled)return;if(kind==='brush'){state.brush=name;selectTool('brush');}else{state.eraser=name;selectTool('eraser');}root.querySelectorAll('.option-button').forEach(x=>x.classList.toggle('active',x===b));};
+      root.appendChild(b);
+    });
+    const selected=kind==='brush'?state.brush:state.eraser,match=[...root.querySelectorAll('.option-button')].find(button=>button.getAttribute('aria-label')===selected);
+    (match||root.firstElementChild)?.classList.add('active');
+  }
   optionGrid('brushOptions',brushes,'brush');optionGrid('eraserOptions',erasers,'eraser');
   $('brushButton').onclick=()=>togglePanel('brushPanel');$('eraserButton').onclick=()=>togglePanel('eraserPanel');$('fillButton').onclick=()=>{selectTool('fill');togglePanel('fillPanel');};$('eyedropperButton').onclick=()=>{selectTool('eyedropper');closePanels();notify('Tap the canvas or reference to sample');};$('sizeButton').onclick=()=>togglePanel('sizePanel');$('paletteButton').onclick=()=>togglePanel('colorPanel');$('layersButton').onclick=()=>{drawLayers();togglePanel('layersPanel');};$('referenceButton').onclick=()=>state.reference?togglePanel('referencePanel'):$('imageUpload').click();
   function setSize(value){state.size=clamp(Math.round(Number(value)||1),1,1000);$('sizeNumber').value=state.size;$('sizeSlider').value=clamp(state.size,1,300);$('sizeLabel').textContent=state.size+' px';if($('sizeDot')){$('sizeDot').style.width=Math.min(18,Math.max(4,state.size/3))+'px';$('sizeDot').style.height=Math.min(18,Math.max(4,state.size/3))+'px';}}
@@ -138,7 +179,7 @@
     positionReference();
   }
   function paintGrid(){
-    const s=state.gridSpacing;view.save();view.strokeStyle='rgba(16,150,180,.2)';view.lineWidth=1/documentScale();view.beginPath();
+    const s=state.gridSpacing;view.save();view.strokeStyle='rgba(16,150,180,.26)';view.lineWidth=1/documentScale();view.beginPath();
     for(let x=0;x<=state.docW;x+=s){view.moveTo(x,0);view.lineTo(x,state.docH);}
     for(let y=0;y<=state.docH;y+=s){view.moveTo(0,y);view.lineTo(state.docW,y);}
     view.stroke();view.restore();
@@ -382,6 +423,25 @@
   $('moreReference').onclick=()=>{closePanels();state.reference?togglePanel('referencePanel'):$('imageUpload').click();};
   $('moreHistory').onclick=()=>{updateHistory();closePanels();togglePanel('historyPanel');};
   $('moreFullscreen').onclick=()=>{$('fullscreenButton').click();closePanels();};
+  $('moreColor').onclick=()=>{closePanels();togglePanel('colorPanel');};
+  $('sizeMoreButton').onclick=()=>togglePanel('morePanel');
+  $('paletteButton').onclick=e=>{if(!e.target.closest('#currentColor'))togglePanel('colorPanel');};
+  let wheelPointer=null,wheelMode=null;
+  function updateColorWheel(e){
+    if(wheelMode==='sv'){
+      const rect=$('wheelSv').getBoundingClientRect();state.sat=clamp((e.clientX-rect.left)/rect.width,0,1);state.val=1-clamp((e.clientY-rect.top)/rect.height,0,1);
+    }else{
+      const rect=$('currentColor').getBoundingClientRect(),dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);state.hue=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;
+    }
+    updateHSV();
+  }
+  $('currentColor').addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();wheelPointer=e.pointerId;
+    const rect=$('wheelSv').getBoundingClientRect();wheelMode=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom?'sv':'hue';updateColorWheel(e);
+  });
+  window.addEventListener('pointermove',e=>{if(e.pointerId===wheelPointer)updateColorWheel(e);});
+  window.addEventListener('pointerup',e=>{if(e.pointerId===wheelPointer){wheelPointer=null;wheelMode=null;}});
+  window.addEventListener('pointercancel',e=>{if(e.pointerId===wheelPointer){wheelPointer=null;wheelMode=null;}});
   $('importButton').onclick=()=>$('referenceButton').click();
   $('clearDockButton').onclick=()=>$('moreClear').click();
   $('moreClear').onclick=()=>{closePanels();if(!confirm('Clear all visible artwork?'))return;const actions=[];for(const layer of state.layers){if(!layer.visible)continue;const before=snapshot(layer);layer.ctx.clearRect(0,0,state.docW,state.docH);const action=makePixelAction(layer,before,'Clear');if(action)actions.push(action);}if(actions.length){state.undo.push({type:'multi-pixel',items:actions,label:'Clear'});if(state.undo.length>30)state.undo.shift();state.redo.length=0;updateHistory();}render();drawLayers();};
@@ -393,7 +453,7 @@
   $('fitCanvas').onclick=()=>{state.zoom=1;state.panX=state.panY=0;render();};
   $('resetZoom').onclick=()=>{state.zoom=1;state.panX=state.panY=0;render();};
   $('closeGapsToggle').onchange=()=>{state.closeGaps=$('closeGapsToggle').checked;};
-  $('gridToggle').onchange=()=>{state.grid=$('gridToggle').checked;render();};
+  $('gridToggle').checked=state.grid;$('gridToggle').onchange=()=>{state.grid=$('gridToggle').checked;render();};
   $('transparentToggle').onchange=()=>{workspace.classList.toggle('transparent',$('transparentToggle').checked);render();};
   $('gridSpacing').oninput=()=>{state.gridSpacing=Number($('gridSpacing').value);$('gridSpacingOutput').value=state.gridSpacing+' px';render();};
   $('clearButton').onclick=$('moreClear').onclick;
